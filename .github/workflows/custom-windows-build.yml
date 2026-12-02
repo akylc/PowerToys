@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-2025
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,20 +28,29 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Restore solution packages
-        run: ./tools/build/build.ps1 -Platform x64 -Configuration Release -RestoreOnly
+      - name: Build PowerToys and its per-user installer
+        env:
+          BuildTests: 'false'
+        run: ./tools/build/build-installer.ps1 -Platform x64 -Configuration Release -PerUser true -Force -SkipReleaseVersioning
 
-      - name: Build Runner
-        working-directory: src/runner
-        run: ../../tools/build/build.ps1 -Platform x64 -Configuration Release
+      - name: Collect installer files
+        run: |
+          $setupPath = 'installer/PowerToysSetupVNext/x64/Release/UserSetup'
+          $installer = @(Get-ChildItem -LiteralPath $setupPath -Filter 'PowerToysUserSetup-*-x64.exe' -File)
+          if ($installer.Count -ne 1) {
+            throw "Expected exactly one PowerToys x64 installer in $setupPath."
+          }
 
-      - name: Build Settings UI
-        working-directory: src/settings-ui/Settings.UI
-        run: ../../../tools/build/build.ps1 -Platform x64 -Configuration Release
+          New-Item -ItemType Directory -Path artifacts/custom-installer | Out-Null
+          Copy-Item -LiteralPath $installer[0].FullName -Destination artifacts/custom-installer
+          Copy-Item -LiteralPath "$env:TEMP/temp_cert.cer" -Destination artifacts/custom-installer/PowerToys-Development.cer
 
-      - name: Build FancyZones
-        working-directory: src/modules/fancyzones/FancyZonesLib
-        run: ../../../../tools/build/build.ps1 -Platform x64 -Configuration Release
+      - name: Upload installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PowerToys-Custom-UserSetup-x64
+          path: artifacts/custom-installer/
+          if-no-files-found: error
 
       - name: Print MSBuild errors
         if: ${{ failure() }}

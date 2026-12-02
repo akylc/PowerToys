@@ -14,6 +14,9 @@ Specifies the build configuration (e.g., 'Debug', 'Release'). Default is 'Releas
 .PARAMETER PerUser
 Specifies whether to build a per-user installer (true) or machine-wide installer (false). Default is true (per-user).
 
+.PARAMETER SkipReleaseVersioning
+Uses the checked-in package versions without downloading the Microsoft release versioning tools.
+
 .EXAMPLE
 .\build-installer.ps1
 Runs the installer build pipeline for x64 Release.
@@ -45,11 +48,12 @@ param (
     [switch]$EnableCmdPalAOT,
     [switch]$Clean,
     [switch]$SkipBuild,
+    [switch]$SkipReleaseVersioning,
     [switch]$Help
 )
 
 if ($Help) {
-    Write-Host "Usage: .\build-installer.ps1 [-Platform <x64|arm64>] [-Configuration <Release|Debug>] [-PerUser <true|false>] [-Version <0.0.1>] [-Force] [-EnableCmdPalAOT] [-Clean] [-SkipBuild]"
+    Write-Host "Usage: .\build-installer.ps1 [-Platform <x64|arm64>] [-Configuration <Release|Debug>] [-PerUser <true|false>] [-Version <0.0.1>] [-Force] [-EnableCmdPalAOT] [-Clean] [-SkipBuild] [-SkipReleaseVersioning]"
     Write-Host "  -Platform       Target platform (default: auto-detect or x64)"
     Write-Host "  -Configuration  Build configuration (default: Release)"
     Write-Host "  -PerUser        Build per-user installer (default: true)"
@@ -58,6 +62,7 @@ if ($Help) {
     Write-Host "  -EnableCmdPalAOT Enable AOT compilation for CmdPal (slower build)"
     Write-Host "  -Clean          Clean output directories before building"
     Write-Host "  -SkipBuild      Skip building the main solution and tools (assumes they are already built)"
+    Write-Host "  -SkipReleaseVersioning Use checked-in package versions without the Microsoft release feed."
     Write-Host "  -Help           Show this help message"
     exit 0
 }
@@ -203,46 +208,48 @@ try {
         }
     }
 
-    Write-Host "[VERSION] Setting up versioning using Microsoft.Windows.Terminal.Versioning..."
+    if (-not $SkipReleaseVersioning) {
+        Write-Host "[VERSION] Setting up versioning using Microsoft.Windows.Terminal.Versioning..."
 
-    # Check for nuget.exe - download to AppData if not available
-    $nugetDownloaded = $false
-    $nugetPath = $null
-    if (-not (Get-Command nuget -ErrorAction SilentlyContinue)) {
-        Write-Warning "nuget.exe not found in PATH. Attempting to download..."
-        $nugetUrl = "https://dist.nuget.org/win-x86-commandline/latest/nuget.exe"
-        $nugetDir = Join-Path $env:LOCALAPPDATA "PowerToys\BuildTools"
-        if (-not (Test-Path $nugetDir)) { New-Item -ItemType Directory -Path $nugetDir -Force | Out-Null }
-        $nugetPath = Join-Path $nugetDir "nuget.exe"
-        if (-not (Test-Path $nugetPath)) {
-            try {
-                Invoke-WebRequest $nugetUrl -OutFile $nugetPath
-                $nugetDownloaded = $true
-            } catch {
-                Write-Error "Failed to download nuget.exe. Please install it manually and add to PATH."
-                exit 1
+        # Check for nuget.exe - download to AppData if not available
+        $nugetDownloaded = $false
+        $nugetPath = $null
+        if (-not (Get-Command nuget -ErrorAction SilentlyContinue)) {
+            Write-Warning "nuget.exe not found in PATH. Attempting to download..."
+            $nugetUrl = "https://dist.nuget.org/win-x86-commandline/latest/nuget.exe"
+            $nugetDir = Join-Path $env:LOCALAPPDATA "PowerToys\BuildTools"
+            if (-not (Test-Path $nugetDir)) { New-Item -ItemType Directory -Path $nugetDir -Force | Out-Null }
+            $nugetPath = Join-Path $nugetDir "nuget.exe"
+            if (-not (Test-Path $nugetPath)) {
+                try {
+                    Invoke-WebRequest $nugetUrl -OutFile $nugetPath
+                    $nugetDownloaded = $true
+                } catch {
+                    Write-Error "Failed to download nuget.exe. Please install it manually and add to PATH."
+                    exit 1
+                }
             }
+            $env:Path += ";$nugetDir"
         }
-        $env:Path += ";$nugetDir"
-    }
 
-    # Install Terminal versioning package to AppData
-    $versioningDir = Join-Path $env:LOCALAPPDATA "PowerToys\BuildTools\.versioning"
-    if (-not (Test-Path $versioningDir)) { New-Item -ItemType Directory -Path $versioningDir -Force | Out-Null }
+        # Install Terminal versioning package to AppData
+        $versioningDir = Join-Path $env:LOCALAPPDATA "PowerToys\BuildTools\.versioning"
+        if (-not (Test-Path $versioningDir)) { New-Item -ItemType Directory -Path $versioningDir -Force | Out-Null }
 
-    $configFile = Join-Path $repoRoot ".pipelines\release-nuget.config"
+        $configFile = Join-Path $repoRoot ".pipelines\release-nuget.config"
 
-    # Install the package
-    # Use -ExcludeVersion to make the path predictable
-    nuget install Microsoft.Windows.Terminal.Versioning -ConfigFile $configFile -OutputDirectory $versioningDir -ExcludeVersion -NonInteractive
+        # Install the package
+        # Use -ExcludeVersion to make the path predictable
+        nuget install Microsoft.Windows.Terminal.Versioning -ConfigFile $configFile -OutputDirectory $versioningDir -ExcludeVersion -NonInteractive
 
-    $versionRoot = Join-Path $versioningDir "Microsoft.Windows.Terminal.Versioning"
-    $setupScript = Join-Path $versionRoot "build\Setup.ps1"
+        $versionRoot = Join-Path $versioningDir "Microsoft.Windows.Terminal.Versioning"
+        $setupScript = Join-Path $versionRoot "build\Setup.ps1"
 
-    if (Test-Path $setupScript) {
-        & $setupScript -ProjectDirectory (Join-Path $repoRoot "src\modules\cmdpal") -Verbose
-    } else {
-        Write-Error "Could not find Setup.ps1 in $versionRoot"
+        if (Test-Path $setupScript) {
+            & $setupScript -ProjectDirectory (Join-Path $repoRoot "src\modules\cmdpal") -Verbose
+        } else {
+            Write-Error "Could not find Setup.ps1 in $versionRoot"
+        }
     }
 
     # WiX v5 projects use WixToolset.Sdk via NuGet/MSBuild; no separate WiX installation is required.
