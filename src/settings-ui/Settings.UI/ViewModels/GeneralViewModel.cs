@@ -74,7 +74,6 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
 
         public string RunningAsAdminDefaultText { get; set; }
 
-        private readonly Action _checkForUpdatesAction;
 
         private string _settingsConfigFileFolder = string.Empty;
         private ISettingsRepository<GeneralSettings> _settingsRepository;
@@ -86,7 +85,7 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
 
         private const string InstallScopeRegKey = @"Software\Classes\powertoys\";
 
-        public GeneralViewModel(ISettingsRepository<GeneralSettings> settingsRepository, string runAsAdminText, string runAsUserText, bool isElevated, bool isAdmin, Func<string, int> ipcMSGCallBackFunc, Func<string, int> ipcMSGRestartAsAdminMSGCallBackFunc, Action checkForUpdatesAction, string configFileSubfolder = "", Action hideBackupAndRestoreMessageAreaAction = null, Action<int> doBackupAndRestoreDryRun = null, Func<Task<string>> pickSingleFolderDialog = null, Windows.ApplicationModel.Resources.ResourceLoader resourceLoader = null)
+        public GeneralViewModel(ISettingsRepository<GeneralSettings> settingsRepository, string runAsAdminText, string runAsUserText, bool isElevated, bool isAdmin, Func<string, int> ipcMSGCallBackFunc, Func<string, int> ipcMSGRestartAsAdminMSGCallBackFunc, string configFileSubfolder = "", Action hideBackupAndRestoreMessageAreaAction = null, Action<int> doBackupAndRestoreDryRun = null, Func<Task<string>> pickSingleFolderDialog = null, Windows.ApplicationModel.Resources.ResourceLoader resourceLoader = null)
         {
             RestartElevatedButtonEventHandler = new ButtonClickCommand(RestartElevated);
             BackupConfigsEventHandler = new ButtonClickCommand(BackupConfigsClick);
@@ -100,12 +99,10 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
 
             // To obtain the general settings configuration of PowerToys if it exists, else to create a new file and return the default configurations.
             ArgumentNullException.ThrowIfNull(settingsRepository);
-            ArgumentNullException.ThrowIfNull(checkForUpdatesAction);
 
             _settingsRepository = settingsRepository;
             _settingsRepository.SettingsChanged += OnSettingsChanged;
             _dispatcherQueue = GetDispatcherQueue();
-            _checkForUpdatesAction = checkForUpdatesAction;
 
             GeneralSettingsConfig = settingsRepository.SettingsConfig;
 
@@ -556,15 +553,7 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
             NotifyPropertyChanged(nameof(QuickAccessShortcut));
         }
 
-        public bool SomeUpdateSettingsAreGpoManaged
-        {
-            get
-            {
-                return _newUpdatesToastIsGpoDisabled ||
-                    (_isAdmin && _autoDownloadUpdatesIsGpoDisabled) ||
-                    _showWhatsNewAfterUpdatesIsGpoDisabled;
-            }
-        }
+        public bool IsShowWhatsNewAfterUpdatesGpoManaged => _showWhatsNewAfterUpdatesIsGpoDisabled;
 
         public bool ShowNewUpdatesToastNotification
         {
@@ -623,7 +612,6 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
                     _includePrereleaseUpdates = value;
                     GeneralSettingsConfig.IncludePrereleaseUpdates = value;
                     NotifyPropertyChanged();
-                    _checkForUpdatesAction();
                 }
             }
         }

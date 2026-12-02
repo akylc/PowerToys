@@ -315,7 +315,6 @@ function Test-CoreFiles {
         # Main PowerToys components
         'PowerToys.exe',
         'PowerToys.ActionRunner.exe',
-        'PowerToys.Update.exe',
         'PowerToys.BackgroundActivatorDLL.dll',
         'PowerToys.FilePreviewCommon.dll',
         'PowerToys.Interop.dll',

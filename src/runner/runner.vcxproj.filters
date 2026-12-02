@@ -27,9 +27,6 @@
     <ClCompile Include="restart_elevated.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
-    <ClCompile Include="UpdateUtils.cpp">
-      <Filter>Utils</Filter>
-    </ClCompile>
     <ClCompile Include="centralized_kb_hook.cpp">
       <Filter>Utils</Filter>
     </ClCompile>

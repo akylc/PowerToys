@@ -27,8 +27,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         /// </summary>
         public GeneralViewModel ViewModel { get; set; }
 
-        public UpdateViewModel SharedUpdateViewModel => ShellPage.ShellHandler.UpdateViewModel;
-
         /// <summary>
         /// Initializes a new instance of the <see cref="GeneralPage"/> class.
         /// General Settings page constructor.
@@ -68,7 +66,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 ShellPage.IsUserAnAdmin,
                 ShellPage.SendDefaultIPCMessage,
                 ShellPage.SendRestartAdminIPCMessage,
-                ShellPage.ShellHandler.UpdateViewModel.CheckForUpdates,
                 string.Empty,
                 hideBackupAndRestoreMessageArea,
                 doRefreshBackupRestoreStatus,
@@ -93,10 +90,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void GeneralPage_Loaded(object sender, RoutedEventArgs e)
         {
             ViewModel.OnPageLoaded();
-            if (SharedUpdateViewModel.CurrentUpdateUIState != UpdateViewModel.UpdateUIState.UpToDate)
-            {
-                SharedUpdateViewModel.RequestActivity();
-            }
         }
 
         private void OpenColorsSettings_Click(object sender, RoutedEventArgs e)
@@ -216,8 +209,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         {
             CleanupBugReportHandlers();
 
-            // x:Bind subscribes to app-lifetime objects (the shared UpdateViewModel and the shared
-            // GeneralSettings hotkey); stop tracking so they don't keep this page alive.
+            // x:Bind subscribes to app-lifetime objects (the shared GeneralSettings hotkey); stop tracking so they don't keep this page alive.
             Bindings.StopTracking();
             ViewModel?.Dispose();
         }

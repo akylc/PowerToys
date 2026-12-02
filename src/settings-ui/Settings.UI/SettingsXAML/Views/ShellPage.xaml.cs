@@ -65,11 +65,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         public static IPCMessageCallback SndRestartAsAdminMsgCallback { get; set; }
 
         /// <summary>
-        /// Gets or sets iPC callback function for checking updates.
-        /// </summary>
-        public static IPCMessageCallback CheckForUpdatesMsgCallback { get; set; }
-
-        /// <summary>
         /// Gets or sets callback function for opening main window
         /// </summary>
         public static MainOpeningCallback OpenMainWindowCallback { get; set; }
@@ -83,8 +78,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         /// Gets view model.
         /// </summary>
         public ShellViewModel ViewModel { get; }
-
-        public UpdateViewModel UpdateViewModel { get; }
 
         /// <summary>
         /// Gets a collection of functions that handle IPC responses.
@@ -117,7 +110,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var settingsUtils = SettingsUtils.Default;
             var generalSettingsRepository = SettingsRepository<GeneralSettings>.GetInstance(settingsUtils);
             ViewModel = new ShellViewModel(generalSettingsRepository);
-            UpdateViewModel = new UpdateViewModel(generalSettingsRepository, SendCheckForUpdatesIPCMessage);
             DataContext = ViewModel;
             ShellHandler = this;
             ViewModel.Initialize(shellFrame, navigationView, KeyboardAccelerators);
@@ -150,17 +142,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             return 0;
         }
 
-        public static int SendCheckForUpdatesIPCMessage(string msg)
-        {
-            if (CheckForUpdatesMsgCallback is null)
-            {
-                return 1;
-            }
-
-            CheckForUpdatesMsgCallback(msg);
-            return 0;
-        }
-
         public static int SendRestartAdminIPCMessage(string msg)
         {
             SndRestartAsAdminMsgCallback?.Invoke(msg);
@@ -183,15 +164,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         public static void SetRestartAdminSndMessageCallback(IPCMessageCallback implementation)
         {
             SndRestartAsAdminMsgCallback = implementation;
-        }
-
-        /// <summary>
-        /// Set check for updates IPC callback function.
-        /// </summary>
-        /// <param name="implementation">delegate function implementation.</param>
-        public static void SetCheckForUpdatesMessageCallback(IPCMessageCallback implementation)
-        {
-            CheckForUpdatesMsgCallback = implementation;
         }
 
         /// <summary>
@@ -230,16 +202,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         public void Refresh()
         {
             shellFrame.Navigate(typeof(DashboardPage));
-        }
-
-        public void OpenUpdateActivity()
-        {
-            UpdateActivity.Open();
-        }
-
-        public void BeginWindowSession()
-        {
-            UpdateViewModel.BeginWindowSession();
         }
 
         // Tell the current page view model to update
@@ -655,7 +617,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 return;
             }
 
-            UpdateViewModel.Dispose();
             _searchDebounceCts?.Cancel();
             _searchDebounceCts?.Dispose();
             _searchDebounceCts = null;

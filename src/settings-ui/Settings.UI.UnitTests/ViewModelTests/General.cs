@@ -40,9 +40,8 @@ namespace ViewModelTests
                 bool isAdmin,
                 Func<string, int> ipcMSGCallBackFunc,
                 Func<string, int> ipcMSGRestartAsAdminMSGCallBackFunc,
-                Action checkForUpdatesAction,
                 string configFileSubfolder = "")
-                : base(settingsRepository, runAsAdminText, runAsUserText, isElevated, isAdmin, ipcMSGCallBackFunc, ipcMSGRestartAsAdminMSGCallBackFunc, checkForUpdatesAction, configFileSubfolder)
+                : base(settingsRepository, runAsAdminText, runAsUserText, isElevated, isAdmin, ipcMSGCallBackFunc, ipcMSGRestartAsAdminMSGCallBackFunc, configFileSubfolder)
             {
             }
 
@@ -72,8 +71,7 @@ namespace ViewModelTests
                     sentMessages.Add(msg);
                     return 0;
                 },
-                _ => 0,
-                () => { });
+                _ => 0);
             var before = settings.ToJsonString();
             var notifications = new List<string>();
             viewModel.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
@@ -117,8 +115,7 @@ namespace ViewModelTests
                     sentMessages.Add(msg);
                     return 0;
                 },
-                _ => 0,
-                () => { });
+                _ => 0);
             var before = settings.ToJsonString();
             var notifications = new List<string>();
             viewModel.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
@@ -153,7 +150,6 @@ namespace ViewModelTests
             // Arrange
             Func<string, int> sendMockIPCConfigMSG = msg => 0;
             Func<string, int> sendRestartAdminIPCMessage = msg => 0;
-            Action checkForUpdates = () => { };
             var viewModel = new TestGeneralViewModel(
                 settingsRepository: generalSettingsRepository,
                 runAsAdminText: "GeneralSettings_RunningAsAdminText",
@@ -162,7 +158,6 @@ namespace ViewModelTests
                 isAdmin: false,
                 ipcMSGCallBackFunc: sendMockIPCConfigMSG,
                 ipcMSGRestartAsAdminMSGCallBackFunc: sendRestartAdminIPCMessage,
-                checkForUpdatesAction: checkForUpdates,
                 configFileSubfolder: string.Empty);
 
             // Verify that the old settings persisted
@@ -181,7 +176,6 @@ namespace ViewModelTests
         public void IncludePrereleaseUpdatesShouldSendUpdatedSettingWhenSuccessful()
         {
             bool sawExpectedIpcPayload = false;
-            bool updateCheckRequested = false;
             Func<string, int> sendMockIPCConfigMSG = msg =>
             {
                 if (string.IsNullOrWhiteSpace(msg))
@@ -201,7 +195,6 @@ namespace ViewModelTests
             };
 
             Func<string, int> sendRestartAdminIPCMessage = msg => { return 0; };
-            Action checkForUpdates = () => updateCheckRequested = true;
             GeneralViewModel viewModel = new TestGeneralViewModel(
                 settingsRepository: SettingsRepository<GeneralSettings>.GetInstance(mockGeneralSettingsUtils.Object),
                 "GeneralSettings_RunningAsAdminText",
@@ -210,7 +203,6 @@ namespace ViewModelTests
                 false,
                 sendMockIPCConfigMSG,
                 sendRestartAdminIPCMessage,
-                checkForUpdates,
                 GeneralSettingsFileName);
 
             Assert.IsFalse(viewModel.IncludePrereleaseUpdates);
@@ -218,7 +210,6 @@ namespace ViewModelTests
             viewModel.IncludePrereleaseUpdates = true;
 
             Assert.IsTrue(sawExpectedIpcPayload);
-            Assert.IsTrue(updateCheckRequested);
         }
 
         [TestMethod]
@@ -227,7 +218,6 @@ namespace ViewModelTests
             // Arrange
             Func<string, int> sendMockIPCConfigMSG = msg => { return 0; };
             Func<string, int> sendRestartAdminIPCMessage = msg => { return 0; };
-            Action sendCheckForUpdatesIPCMessage = () => { };
             GeneralViewModel viewModel = new TestGeneralViewModel(
                 settingsRepository: SettingsRepository<GeneralSettings>.GetInstance(mockGeneralSettingsUtils.Object),
                 "GeneralSettings_RunningAsAdminText",
@@ -236,7 +226,6 @@ namespace ViewModelTests
                 false,
                 sendMockIPCConfigMSG,
                 sendRestartAdminIPCMessage,
-                sendCheckForUpdatesIPCMessage,
                 GeneralSettingsFileName);
 
             Assert.AreEqual(viewModel.RunningAsUserDefaultText, viewModel.RunningAsText);
@@ -275,7 +264,6 @@ namespace ViewModelTests
 
             // Arrange
             Func<string, int> sendRestartAdminIPCMessage = msg => { return 0; };
-            Action sendCheckForUpdatesIPCMessage = () => { };
             GeneralViewModel viewModel = new TestGeneralViewModel(
                 settingsRepository: SettingsRepository<GeneralSettings>.GetInstance(mockGeneralSettingsUtils.Object),
                 "GeneralSettings_RunningAsAdminText",
@@ -284,7 +272,6 @@ namespace ViewModelTests
                 false,
                 sendMockIPCConfigMSG,
                 sendRestartAdminIPCMessage,
-                sendCheckForUpdatesIPCMessage,
                 GeneralSettingsFileName);
             Assert.IsFalse(viewModel.Startup);
 
@@ -317,7 +304,6 @@ namespace ViewModelTests
             };
 
             Func<string, int> sendRestartAdminIPCMessage = msg => { return 0; };
-            Action sendCheckForUpdatesIPCMessage = () => { };
 
             // Arrange
             GeneralViewModel viewModel = new TestGeneralViewModel(
@@ -328,7 +314,6 @@ namespace ViewModelTests
                 false,
                 sendMockIPCConfigMSG,
                 sendRestartAdminIPCMessage,
-                sendCheckForUpdatesIPCMessage,
                 GeneralSettingsFileName);
 
             Assert.IsFalse(viewModel.RunElevated);
@@ -365,7 +350,6 @@ namespace ViewModelTests
             };
 
             Func<string, int> sendRestartAdminIPCMessage = msg => { return 0; };
-            Action sendCheckForUpdatesIPCMessage = () => { };
             viewModel = new TestGeneralViewModel(
                 settingsRepository: SettingsRepository<GeneralSettings>.GetInstance(mockGeneralSettingsUtils.Object),
                 "GeneralSettings_RunningAsAdminText",
@@ -374,7 +358,6 @@ namespace ViewModelTests
                 false,
                 sendMockIPCConfigMSG,
                 sendRestartAdminIPCMessage,
-                sendCheckForUpdatesIPCMessage,
                 GeneralSettingsFileName);
             Assert.AreNotEqual(1, viewModel.ThemeIndex);
 
@@ -407,7 +390,6 @@ namespace ViewModelTests
             };
 
             Func<string, int> sendRestartAdminIPCMessage = msg => { return 0; };
-            Action sendCheckForUpdatesIPCMessage = () => { };
             GeneralViewModel viewModel = new TestGeneralViewModel(
                 settingsRepository: SettingsRepository<GeneralSettings>.GetInstance(mockGeneralSettingsUtils.Object),
                 "GeneralSettings_RunningAsAdminText",
@@ -416,7 +398,6 @@ namespace ViewModelTests
                 false,
                 sendMockIPCConfigMSG,
                 sendRestartAdminIPCMessage,
-                sendCheckForUpdatesIPCMessage,
                 GeneralSettingsFileName);
             Assert.AreNotEqual(0, viewModel.ThemeIndex);
 
@@ -449,7 +430,6 @@ namespace ViewModelTests
             };
 
             Func<string, int> sendRestartAdminIPCMessage = msg => { return 0; };
-            Action sendCheckForUpdatesIPCMessage = () => { };
             GeneralViewModel viewModel = new TestGeneralViewModel(
                 settingsRepository: SettingsRepository<GeneralSettings>.GetInstance(mockGeneralSettingsUtils.Object),
                 "GeneralSettings_RunningAsAdminText",
@@ -458,7 +438,6 @@ namespace ViewModelTests
                 false,
                 sendMockIPCConfigMSG,
                 sendRestartAdminIPCMessage,
-                sendCheckForUpdatesIPCMessage,
                 GeneralSettingsFileName);
             Assert.IsTrue(viewModel.ShowSysTrayIcon);
 

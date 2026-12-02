@@ -139,7 +139,6 @@
                 Orientation="Horizontal"
                 Spacing="16">
                 <controls:ShortcutConflictControl AllHotkeyConflictsData="{x:Bind ViewModel.AllHotkeyConflictsData, Mode=OneWay}" />
-                <controls:CheckUpdateControl />
             </StackPanel>
         </Grid>
         <ScrollViewer x:Name="MainScrollViewer" Grid.Row="2">

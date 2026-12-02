@@ -195,7 +195,7 @@ public abstract class AdvancedPasteTestBase : UITestBase
         Step("Navigating to General settings and waiting for its loaded page");
         SettingsSession.Find<NavigationViewItem>(By.AccessibilityId("GeneralNavItem"), 10_000).Invoke(msPostAction: 0);
         WaitUntil(
-            () => SettingsSession.Has(By.AccessibilityId("GeneralOpenUpdateSurfaceButton"), 0),
+            () => SettingsSession.Has(By.AccessibilityId("GeneralReleaseNotesButton"), 0),
             "The General settings page did not finish loading.",
             timeoutMS: 30_000);
     }

@@ -264,10 +264,6 @@ int runner(bool isProcessElevated, bool openSettings, std::string settingsWindow
             }.detach();
         }
 
-        std::thread{ [] {
-            PeriodicUpdateWorker();
-        } }.detach();
-
         // Start AI capability detection in background (Windows 11+ only)
         // AI Super Resolution is not supported on Windows 10
         // This calls ImageResizer --detect-ai which writes result to cache file
@@ -473,17 +469,10 @@ toast_notification_handler_result toast_notification_handler(const std::wstring_
     const std::wstring_view couldnt_toggle_powerpreview_modules_disable = L"couldnt_toggle_powerpreview_modules_disable/";
     const std::wstring_view open_settings = L"open_settings/";
     const std::wstring_view open_overview = L"open_overview/";
-    const std::wstring_view update_now = L"update_now/";
 
     if (param == cant_drag_elevated_disable)
     {
         return notifications::disable_toast(notifications::ElevatedDontShowAgainRegistryPath) ? toast_notification_handler_result::exit_success : toast_notification_handler_result::exit_error;
-    }
-    else if (param.starts_with(update_now))
-    {
-        std::wstring args{ cmdArg::UPDATE_NOW_LAUNCH_STAGE1 };
-        LaunchPowerToysUpdate(args.c_str());
-        return toast_notification_handler_result::exit_success;
     }
     else if (param == couldnt_toggle_powerpreview_modules_disable)
     {
