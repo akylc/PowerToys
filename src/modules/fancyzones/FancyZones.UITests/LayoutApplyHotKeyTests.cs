@@ -60,16 +60,14 @@ public class LayoutApplyHotKeyTests : UITestBase
     }
 
     /// <summary>
-    /// Verifies that the quick-layout chord applies its layout while a window move loop is active.
-    /// The checklist's historical "digit only" wording is obsolete; current FancyZones deliberately
-    /// requires Win+Ctrl+Alt while dragging to avoid stealing number keys from applications.
+    /// Verifies that Shift plus a digit applies its layout during a window drag.
     /// </summary>
     [TestMethod]
     [TestCategory("FancyZones")]
     [TestCategory("FancyZones #2")]
     public void TestQuickLayoutHotKeyDuringDrag()
     {
-        Arrange(quickLayoutSwitch: true, shiftDrag: false);
+        Arrange(quickLayoutSwitch: true);
 
         FancyZonesTestHelper.Step(this, "Applying Grid-9 as setup with Win+Ctrl+Alt+1");
         KeyboardHelper.SendKeys(Key.LWin, Key.Ctrl, Key.Alt, Key.Num1);
@@ -92,12 +90,13 @@ public class LayoutApplyHotKeyTests : UITestBase
 
         try
         {
+            KeyboardHelper.PressKey(Key.LShift);
             Assert.IsTrue(
                 FancyZonesTestHelper.WaitForZonesOverlayVisible(),
                 "The drag move loop never activated the zones overlay.");
 
-            FancyZonesTestHelper.Step(this, "Sending Win+Ctrl+Alt+0 while the drag is active");
-            KeyboardHelper.SendKeys(Key.LWin, Key.Ctrl, Key.Alt, Key.Num0);
+            FancyZonesTestHelper.Step(this, "Sending 0 while Shift is held during the drag");
+            KeyboardHelper.SendKeys(Key.Num0);
 
             bool dragLayoutApplied = FancyZonesTestHelper.AppliedLayoutContains(LayoutFixtures.GridCustomLayoutUuid, 15_000);
             string dragLayoutMessage =
@@ -108,6 +107,7 @@ public class LayoutApplyHotKeyTests : UITestBase
         finally
         {
             MouseHelper.LeftUp();
+            KeyboardHelper.ReleaseKey(Key.LShift);
         }
     }
 

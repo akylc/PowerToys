@@ -758,9 +758,10 @@ FancyZones::OnKeyDown(PKBDLLHOOKSTRUCT info) noexcept
 
         bool dragging = m_draggingState.IsDragging();
         bool changeLayoutWhileNotDragging = !dragging && !shift && win && ctrl && alt && digitPressed != -1;
-        // Require Win+Ctrl+Alt even while dragging to prevent accidental layout switches
-        // when drag state is stuck (root cause of #410 "steals number keys")
-        bool changeLayoutWhileDragging = dragging && win && ctrl && alt && digitPressed != -1;
+        // The hook can suppress Shift during a drag, so also check the tracked key state.
+        const bool dragShiftDown = shift || m_monitorRotationKeyState.IsAnyDown({ VK_SHIFT, VK_LSHIFT, VK_RSHIFT });
+        const bool shiftLayoutShortcut = m_windowMouseSnapper && dragShiftDown && !win && !ctrl && !alt;
+        bool changeLayoutWhileDragging = digitPressed != -1 && (shiftLayoutShortcut || (dragging && win && ctrl && alt));
 
         if (changeLayoutWhileNotDragging || changeLayoutWhileDragging)
         {
