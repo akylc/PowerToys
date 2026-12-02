@@ -28,6 +28,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Restore solution packages
+        run: ./tools/build/build.ps1 -Platform x64 -Configuration Release -RestoreOnly
+
       - name: Build Runner
         working-directory: src/runner
         run: ../../tools/build/build.ps1 -Platform x64 -Configuration Release
@@ -39,6 +42,12 @@ jobs:
       - name: Build FancyZones
         working-directory: src/modules/fancyzones/FancyZonesLib
         run: ../../../../tools/build/build.ps1 -Platform x64 -Configuration Release
+
+      - name: Print MSBuild errors
+        if: ${{ failure() }}
+        run: |
+          Get-ChildItem artifacts/logs -Recurse -Filter '*.errors.log' -ErrorAction SilentlyContinue |
+            ForEach-Object { Get-Content -LiteralPath $_.FullName }
 
       - name: Upload build logs
         if: ${{ !cancelled() }}
